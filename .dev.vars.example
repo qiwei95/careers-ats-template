@@ -1,0 +1,8 @@
+# Local development only. Copy to .dev.vars; never commit real values.
+APP_ENV=local
+LOCAL_DEV_KEY=replace-with-a-random-string
+BOOTSTRAP_ADMIN_EMAIL=admin@example.com
+TOKEN_ENCRYPTION_KEY=replace-with-32-plus-random-characters
+# Optional for local Calendar testing:
+# GOOGLE_CLIENT_SECRET=
+# TURNSTILE_SECRET=

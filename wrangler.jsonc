@@ -1,0 +1,64 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Run `npm run setup` once: it fills in the values marked SETUP below. See INSTALL.md.
+  "name": "careers-ats", // SETUP: Worker name
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-10",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  // Careers site and admin on one address. Cloudflare Access protects /admin and /api/admin.
+  "routes": [{ "pattern": "careers.example.com", "custom_domain": true }], // SETUP: your domain
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/*", "!/assets/*", "!/brand/*", "!/photos/*", "!/favicon.ico"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "careers-ats",
+      "database_id": "00000000-0000-0000-0000-000000000000", // SETUP: from `wrangler d1 create`
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "RESUMES", "bucket_name": "careers-ats-files" },
+    { "binding": "BACKUPS", "bucket_name": "careers-ats-backup" }
+  ],
+  // Daily jobs at 02:00 local time (18:00 UTC = 02:00 at UTC+8; setup adjusts it), and the Google Sheet sync every 10 minutes.
+  "triggers": { "crons": ["0 18 * * *", "*/10 * * * *"] },
+  // Settings that are not secret. Empty means "feature off". Secrets go in with `npx wrangler secret put NAME` (see INSTALL.md).
+  "vars": {
+    "APP_ENV": "production",
+    "PUBLIC_ORIGIN": "https://careers.example.com", // SETUP
+    "ADMIN_ORIGIN": "https://careers.example.com", // SETUP
+    // The first person to sign in with this email becomes Admin (only while there is no Admin yet).
+    "BOOTSTRAP_ADMIN_EMAIL": "", // SETUP
+    // Cloudflare Access (admin sign-in). Required. INSTALL.md step 4.
+    "ACCESS_TEAM_DOMAIN": "", // e.g. yourteam.cloudflareaccess.com
+    "ACCESS_AUD": "",
+    // Cloudflare Turnstile (spam check on the application form). Required. Secret: TURNSTILE_SECRET.
+    "TURNSTILE_SITE_KEY": "",
+    // Google Calendar for Interviews (optional). Secret: GOOGLE_CLIENT_SECRET.
+    "GOOGLE_CLIENT_ID": "",
+    "GOOGLE_CALENDAR_ID": "",
+    // Google Sheet sync (optional). Secret: GOOGLE_SHEETS_SA_KEY.
+    "SHEET_SYNC_SPREADSHEET_ID": "",
+    // AI helpers (optional). AI_PROVIDER "openai" (secret OPENAI_API_KEY) or "openrouter" (secret OPENROUTER_API_KEY).
+    "AI_PROVIDER": "openai",
+    "OPENROUTER_MODEL": "openai/gpt-5.5",
+    "OPENAI_MODEL": "gpt-5.5",
+    "OPENAI_REASONING_EFFORT": "low",
+    // Interview recording summaries (optional). Secret: GEMINI_API_KEY (a billed key).
+    "GEMINI_MODEL": "gemini-3.8-flash",
+    // Candidate emails (optional): sent from this Gmail / Google Workspace mailbox; hidden copy to EMAIL_BCC + the job's HOD.
+    "EMAIL_FROM": "", // SETUP
+    "EMAIL_FROM_NAME": "", // SETUP
+    "EMAIL_BCC": "",
+    // Meta pixel on the careers pages (optional). Secret: META_CAPI_TOKEN.
+    "META_PIXEL_ID": ""
+  },
+  "observability": { "enabled": true }
+}
